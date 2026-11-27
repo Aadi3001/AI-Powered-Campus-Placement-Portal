@@ -9,3 +9,5 @@ export const BRANCHES = [
     ['CIVIL', 'Civil Engineering'],
     ['ELECTRICAL', 'Electrical Engineering'],
 ]
+
+export const INTERVIEW_MODES = { ONLINE: 'Online', ONSITE: 'On site' }

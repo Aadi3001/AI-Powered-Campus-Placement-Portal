@@ -14,6 +14,7 @@ import NewJob from './pages/recruiter/NewJob.jsx'
 import TpoDashboard from './pages/tpo/Dashboard.jsx'
 import NotificationBell from './components/NotificationBell.jsx'
 import Notifications from './pages/Notifications.jsx'
+import StudentInterviews from './pages/student/Interviews.jsx'
 
 
 export default function App() {
@@ -33,6 +34,7 @@ export default function App() {
                 My applications
               </Link>
               <Link className="text-light text-decoration-none" to="/student/profile">Profile</Link>
+              <Link className="text-light text-decoration-none" to="/student/interviews">Interviews</Link>
             </>
           )}
           {user?.role === 'RECRUITER' && (
@@ -85,6 +87,14 @@ export default function App() {
           element={
             <ProtectedRoute roles={['STUDENT']}>
               <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/student/interviews"
+          element={
+            <ProtectedRoute roles={['STUDENT']}>
+              <StudentInterviews />
             </ProtectedRoute>
           }
         />

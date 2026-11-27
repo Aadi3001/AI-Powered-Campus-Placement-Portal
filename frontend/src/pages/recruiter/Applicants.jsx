@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../../api.js'
+import JobInterviews from '../../components/JobInterviews.jsx'
+import ScheduleInterviewForm from '../../components/ScheduleInterviewForm.jsx'
 
 const STATUSES = ['APPLIED', 'SHORTLISTED', 'REJECTED', 'SELECTED']
 const PAGE_SIZE = 25
@@ -19,6 +21,8 @@ export default function Applicants() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [visible, setVisible] = useState(PAGE_SIZE)
+    const [scheduleFor, setScheduleFor] = useState(null)
+    const [interviewsKey, setInterviewsKey] = useState(0)
 
     useEffect(() => {
         api.get(`/matching/jobs/${jobId}/report/`)
@@ -72,47 +76,76 @@ export default function Applicants() {
                         </thead>
                         <tbody>
                             {reports.slice(0, visible).map((r) => (
-                                <tr key={r.application_id}>
-                                    <td>{r.rank}</td>
-                                    <td>{r.student_name || `Student #${r.student_id}`}</td>
-                                    <td>{r.cgpa ?? '—'}</td>
-                                    <td>{r.skill_match_percentage}%</td>
-                                    <td>
-                                        {r.matched_skills.map((s) => (
-                                            <span key={s} className="badge text-bg-success text-capitalize me-1">
-                                                {s}
-                                            </span>
-                                        ))}
-                                        {r.missing_skills.map((s) => (
-                                            <span key={s} className="badge text-bg-warning text-capitalize me-1">
-                                                {s}
-                                            </span>
-                                        ))}
-                                    </td>
-                                    <td>
-                                        {r.overall_eligible ? (
-                                            <span className="badge text-bg-success">Eligible</span>
-                                        ) : (
-                                            <>
-                                                <span className="badge text-bg-danger">Not eligible</span>
-                                                <div className="small text-muted">
-                                                    {failedChecks(r).join(', ')}
-                                                </div>
-                                            </>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <select
-                                            className="form-select form-select-sm"
-                                            value={r.status}
-                                            onChange={(e) => changeStatus(r.application_id, e.target.value)}
-                                        >
-                                            {STATUSES.map((s) => (
-                                                <option key={s} value={s}>{s}</option>
+                                <Fragment key={r.application_id}>
+                                    <tr>
+                                        <td>{r.rank}</td>
+                                        <td>{r.student_name || `Student #${r.student_id}`}</td>
+                                        <td>{r.cgpa ?? '—'}</td>
+                                        <td>{r.skill_match_percentage}%</td>
+                                        <td>
+                                            {r.matched_skills.map((s) => (
+                                                <span key={s} className="badge text-bg-success text-capitalize me-1">
+                                                    {s}
+                                                </span>
                                             ))}
-                                        </select>
-                                    </td>
-                                </tr>
+                                            {r.missing_skills.map((s) => (
+                                                <span key={s} className="badge text-bg-warning text-capitalize me-1">
+                                                    {s}
+                                                </span>
+                                            ))}
+                                        </td>
+                                        <td>
+                                            {r.overall_eligible ? (
+                                                <span className="badge text-bg-success">Eligible</span>
+                                            ) : (
+                                                <>
+                                                    <span className="badge text-bg-danger">Not eligible</span>
+                                                    <div className="small text-muted">
+                                                        {failedChecks(r).join(', ')}
+                                                    </div>
+                                                </>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <select
+                                                className="form-select form-select-sm"
+                                                value={r.status}
+                                                onChange={(e) => changeStatus(r.application_id, e.target.value)}
+                                            >
+                                                {STATUSES.map((s) => (
+                                                    <option key={s} value={s}>{s}</option>
+                                                ))}
+                                            </select>
+                                            {r.status === 'SHORTLISTED' && (
+                                                <button
+                                                    className="btn btn-outline-primary btn-sm mt-2"
+                                                    onClick={() =>
+                                                        setScheduleFor(
+                                                            scheduleFor === r.application_id ? null : r.application_id,
+                                                        )
+                                                    }
+                                                >
+                                                    {scheduleFor === r.application_id ? 'Close' : 'Schedule interview'}
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                    {scheduleFor === r.application_id && (
+                                        <tr>
+                                            <td colSpan={7}>
+                                                <ScheduleInterviewForm
+                                                    applicationId={r.application_id}
+                                                    candidate={r.student_name || `Student #${r.student_id}`}
+                                                    onDone={() => {
+                                                        setScheduleFor(null)
+                                                        setInterviewsKey((k) => k + 1)
+                                                    }}
+                                                    onCancel={() => setScheduleFor(null)}
+                                                />
+                                            </td>
+                                        </tr>
+                                    )}
+                                </Fragment>
                             ))}
                         </tbody>
                     </table>
@@ -128,6 +161,9 @@ export default function Applicants() {
                         Showing {Math.min(visible, reports.length)} of {reports.length}.
                         Green: skills the candidate has. Yellow: required skills they are missing.
                     </p>
+
+                    <h4 className="mt-5 mb-3">Interviews</h4>
+                    <JobInterviews jobId={jobId} refreshKey={interviewsKey} />
                 </>
             )}
         </div>
