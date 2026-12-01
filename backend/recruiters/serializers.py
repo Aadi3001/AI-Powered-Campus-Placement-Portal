@@ -14,7 +14,8 @@ class CompanySerializer(serializers.ModelSerializer):
 class RecruiterProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = RecruiterProfile
-        fields = ['id', 'company', 'full_name', 'designation', 'phone_number']
+        fields = ['id', 'company', 'full_name', 'designation', 'phone_number', 'is_verified']
+        read_only_fields = ['id', 'is_verified']
 
 
 class SkillTagSerializer(serializers.ModelSerializer):

@@ -18,6 +18,8 @@ class MyApplicationsView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         student = self.request.user.student_profile
         job = serializer.validated_data['job']
+        if not job.is_active:
+            raise ValidationError('This job is no longer accepting applications.')
         if Application.objects.filter(student=student, job=job).exists():
             raise ValidationError("You have already applied to this job.")
         serializer.save(student=student)

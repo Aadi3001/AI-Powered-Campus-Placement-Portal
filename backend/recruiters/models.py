@@ -39,6 +39,7 @@ class RecruiterProfile(models.Model):
     full_name = models.CharField(max_length=150, blank=True, default='')
     designation = models.CharField(max_length=150, blank=True)  # e.g. "HR Manager"
     phone_number = models.CharField(max_length=15, blank=True)
+    is_verified = models.BooleanField(default=False)  # approved by the placement office
 
     def __str__(self):
         company_name = self.company.name if self.company else "No company yet"

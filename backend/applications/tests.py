@@ -88,6 +88,16 @@ class ApplyTests(ApplicationTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
 
+    def test_cannot_apply_to_a_closed_job(self):
+        self.job.is_active = False
+        self.job.save()
+        self.client.force_authenticate(user=self.stu1)
+        response = self.client.post(
+            '/api/applications/my/', {'job': self.job.id}, format='json'
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Application.objects.count(), 0)
+
 
 class RecruiterOwnershipTests(ApplicationTestBase):
     def test_recruiter_sees_applicants_only_for_own_job(self):

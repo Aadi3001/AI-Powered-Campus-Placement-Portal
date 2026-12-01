@@ -8,6 +8,11 @@ from prediction.persistence import load_metadata
 from recruiters.models import Company, Job, RecruiterProfile
 from students.models import BRANCH_CHOICES, StudentProfile
 
+from rest_framework import generics
+
+from notifications.utils import notify
+from .serializers import TpoJobSerializer, TpoRecruiterSerializer, TpoStudentSerializer
+
 BRANCH_LABELS = dict(BRANCH_CHOICES)
 
 
@@ -110,3 +115,120 @@ class StatsView(APIView):
             ],
             'model': model_info,
         })
+
+
+def recruiter_queryset():
+    return (
+        RecruiterProfile.objects.select_related('user', 'company')
+        .annotate(job_count=Count('jobs'))
+        .order_by('is_verified', 'full_name', 'id')  # unverified first
+    )
+
+
+def job_queryset():
+    return (
+        Job.objects.select_related('recruiter__company', 'recruiter__user')
+        .annotate(
+            applicants=Count('applications', distinct=True),
+            selected=Count(
+                'applications', filter=Q(applications__status='SELECTED'), distinct=True
+            ),
+        )
+        .order_by('-created_at', '-id')
+    )
+
+
+class RecruiterListView(generics.ListAPIView):
+    """GET -> all recruiters, unverified ones first."""
+    serializer_class = TpoRecruiterSerializer
+    permission_classes = [IsTPO]
+
+    def get_queryset(self):
+        return recruiter_queryset()
+
+
+class RecruiterVerifyView(generics.UpdateAPIView):
+    """PATCH -> approve or suspend a recruiter; the recruiter is notified."""
+    serializer_class = TpoRecruiterSerializer
+    permission_classes = [IsTPO]
+    http_method_names = ['patch', 'options']
+
+    def get_queryset(self):
+        return recruiter_queryset()
+
+    def perform_update(self, serializer):
+        before = serializer.instance.is_verified
+        profile = serializer.save()
+        if profile.is_verified == before:
+            return
+        if profile.is_verified:
+            notify(
+                profile.user,
+                'Your recruiter account was approved. You can now post jobs.',
+                '/recruiter/jobs/new',
+            )
+        else:
+            notify(
+                profile.user,
+                'Your recruiter account was suspended by the placement office.',
+                '/recruiter/profile',
+            )
+
+
+class TpoJobListView(generics.ListAPIView):
+    """GET -> every job with its applicant and selection counts."""
+    serializer_class = TpoJobSerializer
+    permission_classes = [IsTPO]
+
+    def get_queryset(self):
+        return job_queryset()
+
+
+class TpoJobStatusView(generics.UpdateAPIView):
+    """PATCH -> open or close a job; the recruiter is notified."""
+    serializer_class = TpoJobSerializer
+    permission_classes = [IsTPO]
+    http_method_names = ['patch', 'options']
+
+    def get_queryset(self):
+        return job_queryset()
+
+    def perform_update(self, serializer):
+        before = serializer.instance.is_active
+        job = serializer.save()
+        if job.is_active != before:
+            state = 'reopened' if job.is_active else 'closed'
+            notify(
+                job.recruiter.user,
+                f'Your job "{job.title}" was {state} by the placement office.',
+                '/recruiter/jobs',
+            )
+
+
+class TpoStudentListView(generics.ListAPIView):
+    """GET -> students with application counts; filter with ?branch= and ?search=."""
+    serializer_class = TpoStudentSerializer
+    permission_classes = [IsTPO]
+
+    def get_queryset(self):
+        queryset = (
+            StudentProfile.objects.select_related('user')
+            .annotate(
+                application_count=Count('applications', distinct=True),
+                selection_count=Count(
+                    'applications',
+                    filter=Q(applications__status='SELECTED'),
+                    distinct=True,
+                ),
+            )
+            .order_by('full_name', 'id')
+        )
+        branch = self.request.query_params.get('branch')
+        search = self.request.query_params.get('search')
+        if branch:
+            queryset = queryset.filter(branch=branch)
+        if search:
+            queryset = queryset.filter(
+                Q(full_name__icontains=search) | Q(user__username__icontains=search)
+            )
+        return queryset

@@ -55,6 +55,11 @@ class JobListCreateView(generics.ListCreateAPIView):
         if recruiter.company is None:
             raise ValidationError('Set your company in your profile before posting a job.')
 
+        if not recruiter.is_verified:
+            raise ValidationError(
+                'Your recruiter account is waiting for approval from the placement office.'
+            )
+
         job = serializer.save(recruiter=recruiter)
 
         if not job.required_skills.exists():

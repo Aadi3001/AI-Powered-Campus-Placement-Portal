@@ -17,8 +17,9 @@ class JobPostingTests(APITestCase):
         self.profile = self.user.recruiter_profile  # created by the signal
         self.client.force_authenticate(user=self.user)
 
-    def give_company(self):
+    def give_company(self, verified=True):
         self.profile.company = Company.objects.create(name='Acme')
+        self.profile.is_verified = verified
         self.profile.save()
 
     def post_job(self, **extra):
@@ -64,3 +65,9 @@ class JobPostingTests(APITestCase):
         )
         self.client.force_authenticate(user=student)
         self.assertEqual(self.post_job().status_code, 403)
+
+    def test_unverified_recruiter_cannot_post_a_job(self):
+        self.give_company(verified=False)
+        response = self.post_job()
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Job.objects.count(), 0)
