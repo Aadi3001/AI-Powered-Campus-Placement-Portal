@@ -15,6 +15,9 @@ import TpoDashboard from './pages/tpo/Dashboard.jsx'
 import NotificationBell from './components/NotificationBell.jsx'
 import Notifications from './pages/Notifications.jsx'
 import StudentInterviews from './pages/student/Interviews.jsx'
+import TpoRecruiters from './pages/tpo/Recruiters.jsx'
+import TpoJobs from './pages/tpo/Jobs.jsx'
+import TpoStudents from './pages/tpo/Students.jsx'
 
 
 export default function App() {
@@ -44,7 +47,12 @@ export default function App() {
             </>
           )}
           {(user?.role === 'TPO' || user?.role === 'ADMIN') && (
-            <Link className="text-light text-decoration-none" to="/tpo/dashboard">Dashboard</Link>
+            <>
+              <Link className="text-light text-decoration-none" to="/tpo/dashboard">Dashboard</Link>
+              <Link className="text-light text-decoration-none" to="/tpo/recruiters">Recruiters</Link>
+              <Link className="text-light text-decoration-none" to="/tpo/jobs">Jobs</Link>
+              <Link className="text-light text-decoration-none" to="/tpo/students">Students</Link>
+            </>
           )}
         </div>
         {user ? (
@@ -135,6 +143,30 @@ export default function App() {
           element={
             <ProtectedRoute roles={['TPO', 'ADMIN']}>
               <TpoDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tpo/recruiters"
+          element={
+            <ProtectedRoute roles={['TPO', 'ADMIN']}>
+              <TpoRecruiters />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tpo/jobs"
+          element={
+            <ProtectedRoute roles={['TPO', 'ADMIN']}>
+              <TpoJobs />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tpo/students"
+          element={
+            <ProtectedRoute roles={['TPO', 'ADMIN']}>
+              <TpoStudents />
             </ProtectedRoute>
           }
         />

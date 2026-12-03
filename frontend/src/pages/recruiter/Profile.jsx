@@ -13,11 +13,13 @@ export default function RecruiterProfile() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [verified, setVerified] = useState(false)
 
   useEffect(() => {
     Promise.all([api.get('/recruiter/profile/'), api.get('/recruiter/companies/')])
       .then(([profileRes, companiesRes]) => {
         const p = profileRes.data
+        setVerified(p.is_verified)
         setCompanies(companiesRes.data)
         setForm({
           full_name: p.full_name ?? '',
@@ -79,7 +81,14 @@ export default function RecruiterProfile() {
 
   return (
     <div className="container py-4" style={{ maxWidth: 640 }}>
-      <h1 className="mb-4">My profile</h1>
+      <h1 className="mb-2">My profile</h1>
+      <div className="mb-4">
+        {verified ? (
+          <span className="badge text-bg-success">Verified by the placement office</span>
+        ) : (
+          <span className="badge text-bg-warning">Waiting for approval</span>
+        )}
+      </div>
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
 
