@@ -1,8 +1,9 @@
 from rest_framework.test import APITestCase
-
+from django.core.cache import cache
 from .models import User
 
 PASSWORD = 'TestPass123'
+STRONG_PASSWORD = 'Campus-Test-2026'
 
 
 def make_user(username, role):
@@ -11,6 +12,7 @@ def make_user(username, role):
 
 class LoginTests(APITestCase):
     def setUp(self):
+        cache.clear()
         make_user('stu', 'STUDENT')
 
     def test_login_returns_tokens(self):
@@ -28,14 +30,36 @@ class LoginTests(APITestCase):
         self.assertEqual(response.status_code, 401)
 
 
+class LoginThrottleTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        make_user('stu', 'STUDENT')
+
+    def tearDown(self):
+        cache.clear()  # don't let this test's attempts affect others
+
+    def test_repeated_wrong_passwords_are_throttled(self):
+        statuses = [
+            self.client.post(
+                '/api/token/', {'username': 'stu', 'password': 'wrong'}, format='json'
+            ).status_code
+            for _ in range(11)
+        ]
+        self.assertEqual(statuses[:10], [401] * 10)
+        self.assertEqual(statuses[10], 429)
+
+
 class RegistrationTests(APITestCase):
-    def register(self, username, role):
+    def setUp(self):
+        cache.clear()
+
+    def register(self, username, role, password=STRONG_PASSWORD):
         return self.client.post(
             '/api/register/',
             {
                 'username': username,
                 'email': f'{username}@example.com',
-                'password': PASSWORD,
+                'password': password,
                 'role': role,
             },
             format='json',
@@ -61,6 +85,19 @@ class RegistrationTests(APITestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertFalse(User.objects.filter(username=f'sneaky_{role}').exists())
 
+    def test_weak_passwords_are_rejected(self):
+        weak = [
+            ('weak_one', '12345678'),         # all digits (and very common)
+            ('weak_two', 'password'),         # a very common password
+            ('newstudent1', 'newstudent1'),   # same as the username
+        ]
+        for username, password in weak:
+            with self.subTest(password=password):
+                response = self.register(username, 'STUDENT', password=password)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('password', response.data)
+                self.assertFalse(User.objects.filter(username=username).exists())
+                
 
 class RolePermissionTests(APITestCase):
     def setUp(self):

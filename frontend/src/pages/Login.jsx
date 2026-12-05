@@ -20,7 +20,9 @@ export default function Login() {
             else if (me.role === 'RECRUITER') navigate('/recruiter/jobs')
             else navigate('/tpo/dashboard')
         } catch (err) {
-            if (err.response?.status === 401) {
+            if (err.response?.status === 429) {
+                setError('Too many login attempts. Please wait a minute and try again.')
+            } else if (err.response?.status === 401) {
                 setError('Incorrect username or password.')
             } else {
                 setError('Could not reach the server. Is the backend running?')

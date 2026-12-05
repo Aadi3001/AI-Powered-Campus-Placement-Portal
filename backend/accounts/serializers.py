@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from .models import User
+from django.contrib.auth import password_validation
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 
 SELF_REGISTER_ROLES = ['STUDENT', 'RECRUITER']
@@ -33,3 +35,12 @@ class RegisterSerializer(serializers.ModelSerializer):
                 'You can only register as a student or a recruiter.'
             )
         return value
+
+    def validate(self, attrs):
+        # A temporary user lets Django check "too similar to username or email"
+        candidate = User(username=attrs.get('username', ''), email=attrs.get('email', ''))
+        try:
+            password_validation.validate_password(attrs['password'], candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password': list(exc.messages)})
+        return attrs

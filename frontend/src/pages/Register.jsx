@@ -7,7 +7,7 @@ import { errorText } from '../errors.js'
 const FIELDS = [
     ['username', 'Username', 'text'],
     ['email', 'Email', 'email'],
-    ['password', 'Password (at least 8 characters)', 'password'],
+    ['password', 'Password (8+ characters, not too common)', 'password'],
     ['confirm', 'Confirm password', 'password'],
 ]
 
