@@ -163,3 +163,9 @@ class RolePermissionTests(APITestCase):
         response = self.client.get('/api/me/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['role'], 'RECRUITER')
+
+    def test_admin_can_read_stats_but_not_use_student_endpoints(self):
+        admin_user = make_user('adm', 'ADMIN')
+        self.client.force_authenticate(user=admin_user)
+        self.assertEqual(self.client.get('/api/tpo/stats/').status_code, 200)
+        self.assertEqual(self.client.get('/api/student/profile/').status_code, 403)
