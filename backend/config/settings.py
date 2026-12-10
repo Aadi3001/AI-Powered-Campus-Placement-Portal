@@ -185,3 +185,8 @@ SIMPLE_JWT = {
 # "manage.py test". It must never be active for the real site.
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+
+# Semantic matching loads an AI model, so it is switched off while running
+# "manage.py test". Tests that need it turn it on explicitly.
+SEMANTIC_MATCHING_ENABLED = 'test' not in sys.argv

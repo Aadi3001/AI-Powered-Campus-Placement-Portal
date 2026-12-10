@@ -8,7 +8,11 @@ from .utils import generate_match_report
 from django.shortcuts import get_object_or_404
 from .recommendations import recommend_skills
 from accounts.permissions import IsRecruiter
+import logging
+from django.conf import settings
+from .semantic import build_job_text, build_student_text, semantic_similarity
 
+logger = logging.getLogger(__name__)
 
 class JobMatchReportView(APIView):
     """
@@ -29,12 +33,26 @@ class JobMatchReportView(APIView):
 
         applications = Application.objects.filter(job=job).select_related('student')
 
+        job_text = build_job_text(job)
+        use_semantic = settings.SEMANTIC_MATCHING_ENABLED
+
         reports = []
         for app in applications:
             report = generate_match_report(app.student, job)
             report['application_id'] = app.id
             report['status'] = app.status
             report['cgpa'] = float(app.student.cgpa) if app.student.cgpa is not None else None
+
+            # Similarity of meaning (0 to 1, not a percentage). Never blocks the report.
+            score = None
+            if use_semantic:
+                try:
+                    score = semantic_similarity(build_student_text(app.student), job_text)
+                except Exception:
+                    logger.exception('Semantic similarity unavailable; continuing without it.')
+                    use_semantic = False
+            report['semantic_similarity'] = score
+
             reports.append(report)
 
         # Rank: eligible first, then highest skill match, then highest CGPA
