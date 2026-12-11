@@ -69,6 +69,9 @@ export default function Applicants() {
                                 <th>Candidate</th>
                                 <th>CGPA</th>
                                 <th>Skill match</th>
+                                <th title="How close the candidate's profile is in meaning to the job text">
+                                    Meaning similarity
+                                </th>
                                 <th>Skills</th>
                                 <th>Eligibility</th>
                                 <th>Status</th>
@@ -82,6 +85,11 @@ export default function Applicants() {
                                         <td>{r.student_name || `Student #${r.student_id}`}</td>
                                         <td>{r.cgpa ?? '—'}</td>
                                         <td>{r.skill_match_percentage}%</td>
+                                        <td>
+                                            {r.semantic_similarity === null
+                                                ? '—'
+                                                : r.semantic_similarity.toFixed(2)}
+                                        </td>
                                         <td>
                                             {r.matched_skills.map((s) => (
                                                 <span key={s} className="badge text-bg-success text-capitalize me-1">
@@ -132,7 +140,7 @@ export default function Applicants() {
                                     </tr>
                                     {scheduleFor === r.application_id && (
                                         <tr>
-                                            <td colSpan={7}>
+                                            <td colSpan={8}>
                                                 <ScheduleInterviewForm
                                                     applicationId={r.application_id}
                                                     candidate={r.student_name || `Student #${r.student_id}`}
@@ -160,6 +168,10 @@ export default function Applicants() {
                     <p className="text-muted small mt-2">
                         Showing {Math.min(visible, reports.length)} of {reports.length}.
                         Green: skills the candidate has. Yellow: required skills they are missing.
+                        Meaning similarity compares the candidate's skills, projects, internships
+                        and certifications with the job text, from 0 to 1. Even unrelated text
+                        scores around 0.2 to 0.3, so read it as a hint, not a percentage. It does
+                        not affect the ranking.
                     </p>
 
                     <h4 className="mt-5 mb-3">Interviews</h4>
