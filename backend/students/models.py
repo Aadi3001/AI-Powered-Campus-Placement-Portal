@@ -60,12 +60,14 @@ class StudentProfile(models.Model):
                 skill_names = list(SkillTag.objects.values_list('name', flat=True))
                 found_skills = extract_skills_from_text(extracted_text, skill_names)
 
-                existing_skill_names = set(
-                    self.skills.values_list('name', flat=True)
-                )
+                # Compare in lowercase so "python" and "Python" count as the same skill
+                existing_skill_names = {
+                    name.lower() for name in self.skills.values_list('name', flat=True)
+                }
                 for skill_name in found_skills:
-                    if skill_name not in existing_skill_names:
+                    if skill_name.lower() not in existing_skill_names:
                         Skill.objects.create(student=self, name=skill_name)
+                        existing_skill_names.add(skill_name.lower())
 
             except Exception as e:
                 print(f"Resume processing failed: {e}")

@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 
 from accounts.models import User
 from recruiters.models import SkillTag
+from students.models import Skill
 
 TEMP_MEDIA = tempfile.mkdtemp()  # uploaded test files go here, not into backend/media
 
@@ -42,3 +43,11 @@ class ResumeProcessingTests(TestCase):
             self.profile.save()
         self.assertEqual(reader.call_count, 1)
         self.assertEqual(list(self.profile.skills.values_list('name', flat=True)), ['Python'])
+
+    def test_resume_does_not_add_a_skill_the_student_has_in_another_case(self):
+        SkillTag.objects.create(name='Python')
+        Skill.objects.create(student=self.profile, name='python')  # typed by hand
+        with patch('students.models.extract_text_from_pdf',
+                   return_value='Experienced in Python'):
+            self.profile.save()
+        self.assertEqual(self.profile.skills.count(), 1)

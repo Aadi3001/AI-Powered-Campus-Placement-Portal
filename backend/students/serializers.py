@@ -53,6 +53,12 @@ class SkillSerializer(serializers.ModelSerializer):
         model = Skill
         fields = ['id', 'name', 'proficiency']
 
+    def validate_name(self, value):
+        student = self.context['request'].user.student_profile
+        if Skill.objects.filter(student=student, name__iexact=value).exists():
+            raise serializers.ValidationError('You already have this skill.')
+        return value
+
 
 class ProjectSerializer(serializers.ModelSerializer):
     class Meta:
