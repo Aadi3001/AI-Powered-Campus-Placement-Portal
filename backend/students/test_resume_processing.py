@@ -8,6 +8,7 @@ from django.test import TestCase, override_settings
 from accounts.models import User
 from recruiters.models import SkillTag
 from students.models import Skill
+from students.serializers import StudentProfileSerializer
 
 TEMP_MEDIA = tempfile.mkdtemp()  # uploaded test files go here, not into backend/media
 
@@ -51,3 +52,27 @@ class ResumeProcessingTests(TestCase):
                    return_value='Experienced in Python'):
             self.profile.save()
         self.assertEqual(self.profile.skills.count(), 1)
+
+    def status_after_saving(self, text):
+        with patch('students.models.extract_text_from_pdf', return_value=text):
+            self.profile.save()
+        return StudentProfileSerializer(self.profile).data['resume_status']
+
+    def test_status_is_none_without_a_resume(self):
+        other = User.objects.create_user('nores', password='x', role='STUDENT')
+        data = StudentProfileSerializer(other.student_profile).data
+        self.assertEqual(data['resume_status'], 'NONE')
+
+    def test_status_is_readable_for_a_pdf_with_text(self):
+        text = 'Python developer with Django and React experience. ' * 5
+        self.assertEqual(self.status_after_saving(text), 'READABLE')
+
+    def test_status_is_unreadable_for_a_pdf_with_no_text(self):
+        self.assertEqual(self.status_after_saving(''), 'UNREADABLE')
+
+    def test_status_is_unreadable_for_a_pdf_with_too_little_text(self):
+        self.assertEqual(self.status_after_saving('Page 1 of 1'), 'UNREADABLE')
+
+    def test_status_is_pending_before_the_resume_has_been_read(self):
+        status = StudentProfileSerializer().get_resume_status(self.profile)
+        self.assertEqual(status, 'PENDING')

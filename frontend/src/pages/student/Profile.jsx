@@ -77,7 +77,10 @@ export default function Profile() {
             setProfile(res.data)
             const skillsRes = await api.get('/student/skills/')
             setSkills(skillsRes.data)
-            setMessage('Resume uploaded. Your skills list has been updated.')
+            // An unreadable PDF gets the warning in the Resume card instead of a success message
+            if (res.data.resume_status !== 'UNREADABLE') {
+                setMessage('Resume uploaded. Your skills list has been updated.')
+            }
             setFile(null)
             setFileKey((k) => k + 1) // resets the file picker
         } catch (err) {
@@ -148,6 +151,16 @@ export default function Profile() {
                             </a>
                         ) : (
                             <p className="text-muted mb-0">No resume uploaded yet.</p>
+                        )}
+                        {profile.resume_status === 'UNREADABLE' && (
+                            <div className="alert alert-warning mt-3 mb-0">
+                                <strong>We could not read any text in this PDF.</strong> It looks
+                                like a scan or a picture of a resume, so we could not find your
+                                skills. Most automated resume-screening tools cannot read such
+                                files either. Export your resume as a PDF from Word or Google
+                                Docs (a file where you can select the text with your mouse) and
+                                upload it again.
+                            </div>
                         )}
                         <input
                             key={fileKey}

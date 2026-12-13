@@ -5,20 +5,32 @@ from .models import Skill
 from .models import Project
 from .models import Internship
 from .models import Certification
+from .utils import has_readable_text
 
 
 MAX_RESUME_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 class StudentProfileSerializer(serializers.ModelSerializer):
+    resume_status = serializers.SerializerMethodField()
+
     class Meta:
         model = StudentProfile
         fields = [
             'id', 'full_name', 'phone_number', 'date_of_birth',
             'degree', 'branch', 'graduation_year', 'cgpa',
-            'resume', 'resume_text', 'created_at', 'updated_at',
+            'resume', 'resume_text', 'resume_status', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'resume_text', 'created_at', 'updated_at']
+
+    def get_resume_status(self, obj):
+        if not obj.resume:
+            return 'NONE'
+        if has_readable_text(obj.resume_text):
+            return 'READABLE'
+        if obj.resume_processed:
+            return 'UNREADABLE'
+        return 'PENDING'
 
     def validate_resume(self, file):
         if file is None:

@@ -30,3 +30,13 @@ def extract_skills_from_text(text, skill_names):
             found_skills.append(skill)
 
     return found_skills
+
+# A resume with fewer real characters than this is treated as unreadable (for example
+# a scan or a picture saved as PDF). This is a judgement call, not a measured value.
+MIN_READABLE_CHARS = 100
+
+
+def has_readable_text(text):
+    """True if the extracted text is long enough to be a real resume.
+    Spaces and line breaks do not count."""
+    return len(''.join((text or '').split())) >= MIN_READABLE_CHARS
