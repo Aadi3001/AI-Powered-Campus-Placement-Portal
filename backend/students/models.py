@@ -38,6 +38,7 @@ class StudentProfile(models.Model):
 
     resume = models.FileField(upload_to='resumes/', null=True, blank=True)
     resume_text = models.TextField(blank=True, default='')
+    resume_processed = models.BooleanField(default=False)  # True once the PDF has been read
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -48,7 +49,7 @@ class StudentProfile(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
 
-        if self.resume and not self.resume_text:
+        if self.resume and not self.resume_processed:
             try:
                 extracted_text = extract_text_from_pdf(self.resume.path)
                 self.resume_text = extracted_text
@@ -68,6 +69,12 @@ class StudentProfile(models.Model):
 
             except Exception as e:
                 print(f"Resume processing failed: {e}")
+
+            finally:
+                # Done, even if the PDF had no text or failed to read.
+                # The student can upload a better file to try again.
+                self.resume_processed = True
+                StudentProfile.objects.filter(pk=self.pk).update(resume_processed=True)
 
 
 class Education(models.Model):

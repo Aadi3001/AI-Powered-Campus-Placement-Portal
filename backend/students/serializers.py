@@ -35,6 +35,7 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         if 'resume' in validated_data:
             # A new resume was uploaded: clear the old text so it is read again
             instance.resume_text = ''
+            instance.resume_processed = False
         return super().update(instance, validated_data)
 
 
