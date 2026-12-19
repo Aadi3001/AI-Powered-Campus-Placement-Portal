@@ -1,0 +1,79 @@
+from django.test import SimpleTestCase
+
+from .resume_sections import split_into_sections
+
+
+def keys(sections):
+    return [s.key for s in sections]
+
+
+class SplitIntoSectionsTests(SimpleTestCase):
+    def test_splits_at_known_headings_in_order(self):
+        text = (
+            'Riya Example\nriya@example.com\n'
+            'EDUCATION\nB.E. IT, 2027\nCGPA 8.4\n'
+            'SKILLS\nPython, Django\n'
+        )
+        sections = split_into_sections(text)
+        self.assertEqual(keys(sections), ['header', 'education', 'skills'])
+        self.assertEqual(sections[0].lines, ['Riya Example', 'riya@example.com'])
+        self.assertEqual(sections[1].heading, 'EDUCATION')
+        self.assertEqual(sections[1].lines, ['B.E. IT, 2027', 'CGPA 8.4'])
+        self.assertEqual(sections[2].lines, ['Python, Django'])
+
+    def test_no_header_section_when_text_starts_with_a_heading(self):
+        sections = split_into_sections('Education\nB.E. IT\n')
+        self.assertEqual(keys(sections), ['education'])
+
+    def test_case_colons_and_ampersand_are_ignored(self):
+        for heading in ('education', 'EDUCATION', 'Education:', '  Education :  '):
+            with self.subTest(heading=heading):
+                sections = split_into_sections(f'{heading}\nB.E. IT\n')
+                self.assertEqual(keys(sections), ['education'])
+        sections = split_into_sections('Courses & Certificates:\nCloud basics\n')
+        self.assertEqual(keys(sections), ['certifications'])
+
+    def test_other_names_map_to_the_same_section(self):
+        names = {
+            'Academic Background': 'education',
+            'Educational Qualification': 'education',
+            'Internships': 'experience',
+            'Work Experience': 'experience',
+            'Personal Projects': 'projects',
+            'Core Competencies': 'skills',
+            'Technical Skills': 'skills',
+            'Licenses and Certifications': 'certifications',
+            'Career Objective': 'summary',
+            'Personal Details': 'personal',
+            'Hobbies': 'other',
+        }
+        for heading, key in names.items():
+            with self.subTest(heading=heading):
+                sections = split_into_sections(f'{heading}\nsome line\n')
+                self.assertEqual(keys(sections), [key])
+                self.assertEqual(sections[0].heading, heading)
+                self.assertEqual(sections[0].lines, ['some line'])
+
+    def test_lines_that_only_contain_a_heading_word_are_not_headings(self):
+        text = 'Projects\nEducation Portal\n- Experience with Django\nSkills Tracker\n'
+        sections = split_into_sections(text)
+        self.assertEqual(keys(sections), ['projects'])
+        self.assertEqual(len(sections[0].lines), 3)
+
+    def test_text_without_headings_is_all_header(self):
+        sections = split_into_sections('just\nsome lines')
+        self.assertEqual(keys(sections), ['header'])
+        self.assertEqual(sections[0].lines, ['just', 'some lines'])
+
+    def test_empty_text_gives_no_sections(self):
+        for text in ('', '   \n\n', None):
+            with self.subTest(text=text):
+                self.assertEqual(split_into_sections(text), [])
+
+    def test_blank_lines_are_dropped(self):
+        sections = split_into_sections('Skills\n\nPython\n\n\nSQL\n')
+        self.assertEqual(sections[0].lines, ['Python', 'SQL'])
+
+    def test_a_repeated_kind_of_section_stays_separate_and_in_order(self):
+        sections = split_into_sections('Hobbies\nChess\nDeclaration\nTrue.\n')
+        self.assertEqual(keys(sections), ['other', 'other'])
