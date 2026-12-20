@@ -110,3 +110,84 @@ def find_date_ranges(text):
             'ongoing': ongoing,
         })
     return ranges
+
+# ---------------------------------------------------------------------------
+# Marks (CGPA, GPA, percentages)
+# ---------------------------------------------------------------------------
+
+_VALUE = r'(?P<value>\d{1,2}(?:\.\d{1,2})?)(?!\d)'
+_SCALE_NUMBER = r'\d{1,2}(?:\.\d+)?'
+_LABEL = r'(?P<label>c\.?g\.?p\.?a|gpa)'
+
+# 88.5%  or  85 %
+PERCENT_RE = re.compile(r'(?<![\w.])(?P<value>\d{1,3}(?:\.\d+)?)\s*%')
+
+# CGPA: 8.40 / 10   (label first, scale optional)
+LABEL_FIRST_RE = re.compile(
+    rf'(?<![A-Za-z]){_LABEL}[\s:=\-]*{_VALUE}'
+    rf'(?:\s*(?:/|out\s+of)\s*(?P<scale>{_SCALE_NUMBER})(?!\d))?(?!\s*%)',
+    re.IGNORECASE,
+)
+
+# 8.7 CGPA  or  8.7 / 10 CGPA   (number first)
+NUMBER_FIRST_RE = re.compile(
+    rf'(?<![\w.]){_VALUE}'
+    rf'(?:\s*/\s*(?P<scale>{_SCALE_NUMBER})(?!\d))?\s*{_LABEL}(?![A-Za-z])',
+    re.IGNORECASE,
+)
+
+VALID_SCALES = (4.0, 5.0, 10.0)
+
+
+def _grade_is_valid(value, scale):
+    """A CGPA/GPA must be above 0 and fit its scale (10 when no scale is written)."""
+    if value <= 0:
+        return False
+    if scale is None:
+        return value <= 10
+    return scale in VALID_SCALES and value <= scale
+
+
+def find_marks(text):
+    """
+    Percentages and CGPA/GPA values, in the order they appear. Each is a dict:
+      kind   'percentage', 'cgpa' or 'gpa'
+      value  the number
+      scale  100 for percentages; the written scale (10, 4, 5) or None if the
+             resume does not say. A missing scale is never guessed.
+      start  position in the text, so a later step can tell which level
+             (10th, 12th, degree) the mark belongs to
+    Numbers that do not fit a mark's range are dropped.
+
+    LIMIT: this finds the SHAPE of a mark, not its meaning. "Improved speed by
+    40%" looks like a percentage mark. Only call it on education lines.
+    """
+    text = text or ''
+    found = []
+
+    for m in PERCENT_RE.finditer(text):
+        value = float(m.group('value'))
+        if 0 < value <= 100:
+            found.append({'kind': 'percentage', 'value': value, 'scale': 100.0,
+                          'start': m.start(), 'end': m.end()})
+
+    for pattern in (LABEL_FIRST_RE, NUMBER_FIRST_RE):
+        for m in pattern.finditer(text):
+            value = float(m.group('value'))
+            scale = float(m.group('scale')) if m.group('scale') else None
+            if not _grade_is_valid(value, scale):
+                continue
+            kind = 'cgpa' if m.group('label').lower().startswith('c') else 'gpa'
+            found.append({'kind': kind, 'value': value, 'scale': scale,
+                          'start': m.start(), 'end': m.end()})
+
+    # Keep the earliest of any overlapping matches, then drop the helper field
+    found.sort(key=lambda mark: mark['start'])
+    marks, last_end = [], -1
+    for mark in found:
+        if mark['start'] >= last_end:
+            marks.append(mark)
+            last_end = mark.pop('end')
+        else:
+            mark.pop('end')
+    return marks
