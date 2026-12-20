@@ -28,12 +28,13 @@ HEADINGS = {
     ],
     'experience': [
         'experience', 'work experience', 'professional experience',
-        'internship', 'internships', 'internship experience',
-        'employment history', 'work history',
+        'relevant experience', 'internship', 'internships',
+        'internship experience', 'employment history', 'work history',
     ],
     'projects': [
         'projects', 'academic projects', 'personal projects',
-        'project work', 'key projects',
+        'project work', 'key projects', 'relevant projects',
+        'relevant information technology projects',
     ],
     'skills': [
         'skills', 'technical skills', 'key skills', 'core competencies',
@@ -43,7 +44,7 @@ HEADINGS = {
         'certifications', 'certification', 'certificates',
         'courses and certificates', 'courses and certifications',
         'licenses and certifications', 'licences and certifications',
-        'training and certifications',
+        'training and certifications', 'training', 'relevant training',
     ],
     'other': [
         'hobbies', 'interests', 'hobbies and interests', 'declaration',

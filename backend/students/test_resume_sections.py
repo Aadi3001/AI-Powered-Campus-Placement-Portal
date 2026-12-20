@@ -77,3 +77,17 @@ class SplitIntoSectionsTests(SimpleTestCase):
     def test_a_repeated_kind_of_section_stays_separate_and_in_order(self):
         sections = split_into_sections('Hobbies\nChess\nDeclaration\nTrue.\n')
         self.assertEqual(keys(sections), ['other', 'other'])
+
+    def test_headings_seen_in_real_sample_resumes(self):
+        names = {
+            'RELEVANT INFORMATION TECHNOLOGY PROJECTS': 'projects',
+            'Relevant Projects': 'projects',
+            'Relevant Experience': 'experience',
+            'RELEVANT TRAINING': 'certifications',
+            'Training': 'certifications',
+        }
+        for heading, key in names.items():
+            with self.subTest(heading=heading):
+                sections = split_into_sections(f'{heading}\nsome line\n')
+                self.assertEqual(keys(sections), [key])
+                self.assertEqual(sections[0].lines, ['some line'])
