@@ -191,3 +191,63 @@ def find_marks(text):
         else:
             mark.pop('end')
     return marks
+
+# ---------------------------------------------------------------------------
+# Education levels
+# ---------------------------------------------------------------------------
+
+# label -> keyword patterns. Each level is turned into one case-insensitive
+# regex. (?-i:BE) means "BE" in capitals only, so the word "be" is not a degree.
+LEVEL_KEYWORDS = {
+    '10th': [
+        r'10th', r'ssc', r's\.s\.c\.?', r'sslc', r'matriculation',
+        r'(?<!higher )(?<!senior )secondary\s+school',
+        r'class\s*(?:x|10)', r'grade\s*10',
+    ],
+    '12th': [
+        r'12th', r'hsc', r'h\.s\.c\.?', r'xii', r'higher\s+secondary',
+        r'senior\s+secondary', r'intermediate', r'class\s*(?:xii|12)',
+        r'grade\s*12', r'pre[\s-]?university',
+    ],
+    'Diploma': [r'diploma', r'polytechnic'],
+    "Bachelor's": [
+        r'b\.\s?e\.?', r'(?-i:BE)', r'b\.?\s?tech', r'b\.?\s?sc\.?',
+        r'b\.\s?s\.?', r'bca', r'b\.?\s?com', r'b\.?\s?arch', r'bachelor',
+    ],
+    "Master's": [
+        r'm\.\s?e\.?', r'(?-i:ME)', r'm\.?\s?tech', r'm\.?\s?sc\.?',
+        r'm\.\s?s\.?', r'mca', r'mba', r'master',
+    ],
+}
+
+LEVEL_RES = {
+    label: re.compile(
+        r'(?<![A-Za-z0-9])(?:' + '|'.join(patterns) + r')(?![A-Za-z0-9])',
+        re.IGNORECASE,
+    )
+    for label, patterns in LEVEL_KEYWORDS.items()
+}
+
+
+def find_levels(text):
+    """Education level keywords as (position, label), in the order they appear."""
+    found = [
+        (m.start(), label)
+        for label, pattern in LEVEL_RES.items()
+        for m in pattern.finditer(text or '')
+    ]
+    return sorted(found)
+
+
+def label_marks(text):
+    """
+    find_marks, plus a 'level' on each mark: the nearest level keyword written
+    BEFORE it ("HSC", "B.Tech", "Diploma" ...), or None if there is none.
+    A keyword written after its mark ("CGPA 8.4 (B.E.)") is not seen.
+    """
+    levels = find_levels(text)
+    marks = find_marks(text)
+    for mark in marks:
+        before = [label for position, label in levels if position < mark['start']]
+        mark['level'] = before[-1] if before else None
+    return marks
