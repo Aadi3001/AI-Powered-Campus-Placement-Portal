@@ -91,3 +91,15 @@ class SplitIntoSectionsTests(SimpleTestCase):
                 sections = split_into_sections(f'{heading}\nsome line\n')
                 self.assertEqual(keys(sections), [key])
                 self.assertEqual(sections[0].lines, ['some line'])
+    
+    def test_headings_seen_in_the_second_batch_of_real_resumes(self):
+        names = {
+            'TECHNICAL SKILLS & ADDITIONAL': 'skills',
+            'Technical Skills & Additional Information': 'skills',
+            'ADDITIONAL INFORMATION': 'other',
+        }
+        for heading, key in names.items():
+            with self.subTest(heading=heading):
+                sections = split_into_sections(f'{heading}\nsome line\n')
+                self.assertEqual(keys(sections), [key])
+                self.assertEqual(sections[0].lines, ['some line'])

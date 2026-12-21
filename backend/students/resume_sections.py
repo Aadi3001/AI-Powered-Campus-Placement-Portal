@@ -39,6 +39,8 @@ HEADINGS = {
     'skills': [
         'skills', 'technical skills', 'key skills', 'core competencies',
         'it skills', 'technical proficiency',
+        'technical skills and additional',
+        'technical skills and additional information',
     ],
     'certifications': [
         'certifications', 'certification', 'certificates',
@@ -49,7 +51,7 @@ HEADINGS = {
     'other': [
         'hobbies', 'interests', 'hobbies and interests', 'declaration',
         'achievements', 'awards', 'awards and achievements',
-        'extracurricular activities',
+        'extracurricular activities', 'additional information',
     ],
 }
 
