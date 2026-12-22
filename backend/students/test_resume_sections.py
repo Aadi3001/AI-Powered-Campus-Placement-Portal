@@ -103,3 +103,17 @@ class SplitIntoSectionsTests(SimpleTestCase):
                 sections = split_into_sections(f'{heading}\nsome line\n')
                 self.assertEqual(keys(sections), [key])
                 self.assertEqual(sections[0].lines, ['some line'])
+
+    def test_contact_headings_are_recognised(self):
+        for heading in ('CONTACT', 'Contact Information', 'CONTACT DETAILS', 'Contact Info'):
+            with self.subTest(heading=heading):
+                sections = split_into_sections(f'{heading}\nsome line\n')
+                self.assertEqual(keys(sections), ['contact'])
+                self.assertEqual(sections[0].lines, ['some line'])
+
+    def test_a_contact_block_after_experience_does_not_leak_into_it(self):
+        text = 'Experience\nSenior Developer\nCONTACT\nSan Francisco, CA\nSKILLS\nPython\n'
+        sections = split_into_sections(text)
+        self.assertEqual(keys(sections), ['experience', 'contact', 'skills'])
+        self.assertEqual(sections[0].lines, ['Senior Developer'])
+        self.assertEqual(sections[1].lines, ['San Francisco, CA'])

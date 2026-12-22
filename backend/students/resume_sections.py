@@ -26,6 +26,12 @@ HEADINGS = {
         'education qualification', 'academic qualification',
         'academic qualifications', 'academic background', 'academics',
     ],
+    # Recognised so these lines stay OUT of the section above them. Like
+    # 'personal', the parser will ignore this section: contact details are
+    # never stored or used by any AI feature.
+    'contact': [
+        'contact', 'contact information', 'contact details', 'contact info',
+    ],
     'experience': [
         'experience', 'work experience', 'professional experience',
         'relevant experience', 'internship', 'internships',
