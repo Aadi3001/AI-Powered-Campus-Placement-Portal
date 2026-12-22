@@ -21,16 +21,16 @@ HEADINGS = {
     # Recognised so the parser can IGNORE it later: date of birth, marital
     # status and similar details must never be used by the AI features.
     'personal': ['personal details', 'personal information'],
-    'education': [
-        'education', 'educational qualification', 'educational qualifications',
-        'education qualification', 'academic qualification',
-        'academic qualifications', 'academic background', 'academics',
-    ],
     # Recognised so these lines stay OUT of the section above them. Like
     # 'personal', the parser will ignore this section: contact details are
     # never stored or used by any AI feature.
     'contact': [
         'contact', 'contact information', 'contact details', 'contact info',
+    ],
+    'education': [
+        'education', 'educational qualification', 'educational qualifications',
+        'education qualification', 'academic qualification',
+        'academic qualifications', 'academic background', 'academics',
     ],
     'experience': [
         'experience', 'work experience', 'professional experience',
