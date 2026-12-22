@@ -18,8 +18,7 @@ INSTITUTION_RE = re.compile(
     r'\b(?:university|college|institute|school|academy|polytechnic)\b', re.IGNORECASE
 )
 # Parts of a line are separated by commas, bars, brackets and spaced dashes
-PART_SPLIT_RE = re.compile(r'[,|()]|\s[-\u2013\u2014]\s')
-
+PART_SPLIT_RE = re.compile(r'[,|()]|\s[-\u2013\u2014]\s|\s[IJ]\s')
 
 def _is_school_phrase(text):
     """'Higher Secondary School: 85%' names a level, not an institution."""

@@ -101,3 +101,28 @@ class ParseEducationTests(SimpleTestCase):
         for lines in ([], [''], ['   '], None):
             with self.subTest(lines=lines):
                 self.assertEqual(parse_education(lines), [])
+
+    def test_a_stray_capital_I_or_J_between_words_is_a_separator(self):
+        # Seen in five real sample resumes: a drawn bar comes out of the PDF as "I" or "J"
+        for line, institution in (
+            ('NORTHWESTERN UNIVERSITY I EVANSTON, IL', 'NORTHWESTERN UNIVERSITY'),
+            ('COLUMBIA UNIVERSITY I NEW YORK, NY', 'COLUMBIA UNIVERSITY'),
+            ('UNIVERSITY OF TEXAS AT AUSTIN J Austin, TX', 'UNIVERSITY OF TEXAS AT AUSTIN'),
+            ('B.S. in Computer Science I Stanford University', 'Stanford University'),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(parse_education([line])[0]['institution'], institution)
+
+    def test_the_degree_and_year_survive_that_separator(self):
+        lines = ['B.S. in Computer Science I Stanford University', '2011 - 2015']
+        self.assertEqual(parse_education(lines), [
+            entry("Bachelor's", 'Stanford University', 2015),
+        ])
+
+    def test_names_that_merely_contain_those_letters_stay_whole(self):
+        for line, institution in (
+            ('Indian Institute of Technology, Bombay', 'Indian Institute of Technology'),
+            ('Jain University, Bangalore', 'Jain University'),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(parse_education([line])[0]['institution'], institution)
