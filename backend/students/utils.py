@@ -1,17 +1,26 @@
 import pymupdf
 import re
 
+from .pdf_layout import is_label_column_layout, order_pages
+
 
 def extract_text_from_pdf(file_path):
     """
     Opens a PDF file from disk and extracts all its text.
+    Resumes with their headings in a left-hand label column are read in
+    top-to-bottom order (see pdf_layout.py); every other file is read as before.
     """
     doc = pymupdf.open(file_path)
-    full_text = ""
-    for page in doc:
-        full_text += page.get_text()
-    doc.close()
-    return full_text
+    try:
+        pages = [
+            [block for block in page.get_text('blocks') if block[6] == 0]
+            for page in doc
+        ]
+        if is_label_column_layout([block for page in pages for block in page]):
+            return ''.join(block[4] for page in order_pages(pages) for block in page)
+        return ''.join(page.get_text() for page in doc)
+    finally:
+        doc.close()
 
 
 def extract_skills_from_text(text, skill_names):
