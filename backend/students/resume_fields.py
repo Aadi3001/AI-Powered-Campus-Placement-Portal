@@ -211,12 +211,13 @@ LEVEL_KEYWORDS = {
     ],
     'Diploma': [r'diploma', r'polytechnic'],
     "Bachelor's": [
-        r'b\.\s?e\.?', r'(?-i:BE)', r'b\.?\s?tech', r'b\.?\s?sc\.?',
-        r'b\.\s?s\.?', r'bca', r'b\.?\s?com', r'b\.?\s?arch', r'bachelor',
+        r'b\s?\.\s?e\.?', r'(?-i:BE)', r'b\.?\s?tech', r'b\.?\s?sc\.?',
+        r'b\s?\.\s?s\.?', r'(?-i:BS)', r'bca', r'b\.?\s?com', r'b\.?\s?arch',
+        r'bachelor',
     ],
     "Master's": [
-        r'm\.\s?e\.?', r'(?-i:ME)', r'm\.?\s?tech', r'm\.?\s?sc\.?',
-        r'm\.\s?s\.?', r'mca', r'mba', r'master',
+        r'm\s?\.\s?e\.?', r'(?-i:(?<!, )ME)', r'm\.?\s?tech', r'm\.?\s?sc\.?',
+        r'm\s?\.\s?s\.?', r'(?-i:(?<!, )MS)', r'mca', r'mba', r'master',
     ],
 }
 

@@ -126,3 +126,23 @@ class ParseEducationTests(SimpleTestCase):
         ):
             with self.subTest(line=line):
                 self.assertEqual(parse_education([line])[0]['institution'], institution)
+
+
+class RealFileShapesTests(SimpleTestCase):
+    def test_spaced_degree_and_a_dash_at_the_end_of_the_line(self):
+        lines = ['05/2015', 'B . S. in Computer Science', 'New York University -', 'New York, NY']
+        self.assertEqual(parse_education(lines), [entry("Bachelor's", 'New York University', 2015)])
+
+    def test_bs_without_dots_after_the_institution_line(self):
+        lines = ['University of Texas', 'Austin, TX', 'BS in Computer Science', '2013 - 2017']
+        self.assertEqual(parse_education(lines), [entry("Bachelor's", 'University of Texas', 2017)])
+
+    def test_bs_without_dots_before_the_institution_line(self):
+        lines = [
+            'BS in Computer Science in Real-Time Interactive Simulation',
+            'DigiPen Institute of Technology, Redmond, WA',
+            'Sep 2013 - May 2017',
+        ]
+        self.assertEqual(parse_education(lines), [
+            entry("Bachelor's", 'DigiPen Institute of Technology', 2017),
+        ])

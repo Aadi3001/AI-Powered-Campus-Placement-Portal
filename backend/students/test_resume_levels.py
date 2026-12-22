@@ -85,3 +85,34 @@ class MarkLevelTests(SimpleTestCase):
         for text in ('', None):
             with self.subTest(text=text):
                 self.assertEqual(label_marks(text), [])
+
+
+class DegreeWordingTests(SimpleTestCase):
+    def test_degree_abbreviations_seen_in_real_resumes(self):
+        for text, level in (
+            ('BS in Computer Science, CGPA 3.4', "Bachelor's"),
+            ('B . S. in Computer Science, GPA 3.4', "Bachelor's"),
+            ('MS in Data Science, GPA 3.9', "Master's"),
+            ('M . S. in Data Science, GPA 3.9', "Master's"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(levels(text)[0][0], level)
+
+    def test_lowercase_ms_and_bs_and_letters_inside_words_are_not_degrees(self):
+        for text in ('Latency under 40 ms, 84%', 'Handled jobs: 84%', 'Used tabs and bs notes, 84%'):
+            with self.subTest(text=text):
+                self.assertIsNone(levels(text)[0][0])
+
+
+class StateCodeTests(SimpleTestCase):
+    def test_us_state_codes_are_not_degrees(self):
+        for text in ('University of Maine, Orono, ME - GPA 3.5',
+                     'Mississippi State University, Starkville, MS - GPA 3.5'):
+            with self.subTest(text=text):
+                self.assertIsNone(levels(text)[0][0])
+
+    def test_me_and_ms_at_the_start_of_a_line_are_still_degrees(self):
+        for text, level in (('ME in Computer Science, CGPA 8.0', "Master's"),
+                            ('MS in Data Science, GPA 3.9', "Master's")):
+            with self.subTest(text=text):
+                self.assertEqual(levels(text)[0][0], level)
