@@ -60,11 +60,14 @@ _MONTH = (
 _YEAR = r'(?:199\d|20[0-4]\d)'
 _ONGOING = r'(?:present|current|ongoing|till\s+date|till\s+now)'
 
+_NUM_MONTH = r'(?:1[0-2]|0?[1-9])'
+
 # [month] year  (dash | to)  (ongoing word | [month] year)
+# where "month" is a name (Jun, June) or a number before a slash (06/2025)
 RANGE_RE = re.compile(
-    rf'(?<!\w)(?:(?P<m1>{_MONTH})\.?\s+)?(?P<y1>{_YEAR})'
+    rf'(?<!\w)(?:(?P<m1>{_MONTH})\.?\s+|(?P<n1>{_NUM_MONTH})/)?(?P<y1>{_YEAR})'
     rf'\s*(?:-|\u2013|\u2014|to)\s*'
-    rf'(?:(?P<ongoing>{_ONGOING})|(?:(?P<m2>{_MONTH})\.?\s+)?(?P<y2>{_YEAR}))'
+    rf'(?:(?P<ongoing>{_ONGOING})|(?:(?P<m2>{_MONTH})\.?\s+|(?P<n2>{_NUM_MONTH})/)?(?P<y2>{_YEAR}))'
     rf'(?!\w)',
     re.IGNORECASE,
 )
@@ -79,6 +82,10 @@ def _month_number(name):
     return MONTHS[name[:3].lower()] if name else None
 
 
+def _number(text):
+    return int(text) if text else None
+
+
 def find_date_ranges(text):
     """
     Date ranges such as 'Jun 2025 - Aug 2025', '2023 - 2027' or 'Jan 2026 - Present'.
@@ -89,14 +96,14 @@ def find_date_ranges(text):
     ranges = []
     for match in RANGE_RE.finditer(text or ''):
         start_year = int(match.group('y1'))
-        start_month = _month_number(match.group('m1'))
+        start_month = _month_number(match.group('m1')) or _number(match.group('n1'))
         ongoing = match.group('ongoing') is not None
 
         if ongoing:
             end_year = end_month = None
         else:
             end_year = int(match.group('y2'))
-            end_month = _month_number(match.group('m2'))
+            end_month = _month_number(match.group('m2')) or _number(match.group('n2'))
             # An unknown month counts as the widest possible: start in January,
             # end in December, so a valid range is never judged to be reversed.
             if (end_year, end_month or 12) < (start_year, start_month or 1):
