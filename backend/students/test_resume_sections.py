@@ -83,8 +83,8 @@ class SplitIntoSectionsTests(SimpleTestCase):
             'RELEVANT INFORMATION TECHNOLOGY PROJECTS': 'projects',
             'Relevant Projects': 'projects',
             'Relevant Experience': 'experience',
-            'RELEVANT TRAINING': 'certifications',
-            'Training': 'certifications',
+            'RELEVANT TRAINING': 'experience',
+            'Training': 'experience',
         }
         for heading, key in names.items():
             with self.subTest(heading=heading):
@@ -117,3 +117,14 @@ class SplitIntoSectionsTests(SimpleTestCase):
         self.assertEqual(keys(sections), ['experience', 'contact', 'skills'])
         self.assertEqual(sections[0].lines, ['Senior Developer'])
         self.assertEqual(sections[1].lines, ['San Francisco, CA'])
+
+    def test_profile_headings_are_a_summary(self):
+        for heading in ('PROFILE', 'Profile', 'Professional Profile'):
+            with self.subTest(heading=heading):
+                sections = split_into_sections(f'{heading}\nsome line\n')
+                self.assertEqual(keys(sections), ['summary'])
+                self.assertEqual(sections[0].lines, ['some line'])
+
+    def test_training_and_certifications_is_still_certifications(self):
+        sections = split_into_sections('Training and Certifications\nsome line\n')
+        self.assertEqual(keys(sections), ['certifications'])

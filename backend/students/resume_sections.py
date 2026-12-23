@@ -17,6 +17,7 @@ HEADINGS = {
     'summary': [
         'summary', 'professional summary', 'career summary',
         'career objective', 'objective', 'about me',
+        'profile', 'professional profile',
     ],
     # Recognised so the parser can IGNORE it later: date of birth, marital
     # status and similar details must never be used by the AI features.
@@ -36,6 +37,7 @@ HEADINGS = {
         'experience', 'work experience', 'professional experience',
         'relevant experience', 'internship', 'internships',
         'internship experience', 'employment history', 'work history',
+        'training', 'relevant training',
     ],
     'projects': [
         'projects', 'academic projects', 'personal projects',
@@ -52,7 +54,7 @@ HEADINGS = {
         'certifications', 'certification', 'certificates',
         'courses and certificates', 'courses and certifications',
         'licenses and certifications', 'licences and certifications',
-        'training and certifications', 'training', 'relevant training',
+        'training and certifications',
     ],
     'other': [
         'hobbies', 'interests', 'hobbies and interests', 'declaration',
