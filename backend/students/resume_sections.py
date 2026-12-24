@@ -68,6 +68,12 @@ HEADING_TO_KEY = {
     name: key for key, names in HEADINGS.items() for name in names
 }
 
+# The same names with every space removed, for headings that the PDF broke
+# apart ("C ERTIFICATES"). Tried only after the exact match fails.
+HEADING_NO_SPACES = {
+    name.replace(' ', ''): key for name, key in HEADING_TO_KEY.items()
+}
+
 # Characters stripped from both ends of a line before comparing:
 # space : - _ * | . en dash, em dash, bullet
 EDGE_CHARS = ' :-_*|.\u2013\u2014\u2022'
@@ -80,6 +86,12 @@ def normalise(line):
     return text.strip(EDGE_CHARS)
 
 
+def heading_key(line):
+    """The section a line is a heading for, or None. Spaces inside the line are ignored."""
+    name = normalise(line)
+    return HEADING_TO_KEY.get(name) or HEADING_NO_SPACES.get(name.replace(' ', ''))
+
+
 def split_into_sections(text):
     """Returns a list of Section tuples, in the order they appear."""
     sections = []
@@ -90,7 +102,7 @@ def split_into_sections(text):
         if not line:
             continue
 
-        key = HEADING_TO_KEY.get(normalise(line))
+        key = heading_key(line)
         if key:
             current = Section(key, line, [])
             sections.append(current)

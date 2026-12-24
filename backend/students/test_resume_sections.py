@@ -128,3 +128,33 @@ class SplitIntoSectionsTests(SimpleTestCase):
     def test_training_and_certifications_is_still_certifications(self):
         sections = split_into_sections('Training and Certifications\nsome line\n')
         self.assertEqual(keys(sections), ['certifications'])
+
+    def test_a_stray_space_inside_a_heading(self):
+        for heading, key in (
+            ('C ERTIFICATES', 'certifications'),
+            ('E DUCATION', 'education'),
+            ('PROFESSIONAL EXPERI ENCE', 'experience'),
+            ('Tech nical Skills', 'skills'),
+            ('PRO JECTS:', 'projects'),
+        ):
+            with self.subTest(heading=heading):
+                sections = split_into_sections(f'{heading}\nsome line\n')
+                self.assertEqual(keys(sections), [key])
+                self.assertEqual(sections[0].lines, ['some line'])
+
+    def test_the_certificates_heading_from_a_real_resume_ends_experience(self):
+        text = (
+            'EXPERIENCE\nLead Engineer\nC ERTIFICATES\n'
+            'AWS Certified Solutions Architect - Associate (Issued 2024)\n'
+        )
+        sections = split_into_sections(text)
+        self.assertEqual(keys(sections), ['experience', 'certifications'])
+        self.assertEqual(sections[0].lines, ['Lead Engineer'])
+
+    def test_ordinary_lines_are_still_not_headings(self):
+        for line in ('Skills Tracker', 'Education Portal', 'Experience with Django',
+                     'C ertificates and more', 'Contact lenses'):
+            with self.subTest(line=line):
+                sections = split_into_sections(f'Projects\n{line}\n')
+                self.assertEqual(keys(sections), ['projects'])
+                self.assertEqual(sections[0].lines, [line])

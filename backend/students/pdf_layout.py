@@ -11,7 +11,7 @@ The thresholds below were chosen after looking at 18 sample resumes (all five
 affected files came from one template family). They have not been tested on
 other layouts.
 """
-from .resume_sections import HEADING_TO_KEY, normalise
+from .resume_sections import heading_key
 
 # Headings count as "stacked in one column" if their left edges are within this many points
 MAX_HEADING_SPREAD = 5
@@ -25,7 +25,7 @@ X0, Y0, TEXT = 0, 1, 4
 
 
 def _is_heading(block):
-    return normalise(' '.join(block[TEXT].split())) in HEADING_TO_KEY
+    return heading_key(' '.join(block[TEXT].split())) is not None
 
 
 def is_label_column_layout(blocks):
