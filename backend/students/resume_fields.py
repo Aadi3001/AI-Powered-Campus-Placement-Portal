@@ -66,7 +66,7 @@ _NUM_MONTH = r'(?:1[0-2]|0?[1-9])'
 # where "month" is a name (Jun, June) or a number before a slash (06/2025)
 RANGE_RE = re.compile(
     rf'(?<!\w)(?:(?P<m1>{_MONTH})\.?\s+|(?P<n1>{_NUM_MONTH})/)?(?P<y1>{_YEAR})'
-    rf'\s*(?:-|\u2013|\u2014|to)\s*'
+    rf'\s*(?:-|\u2013|\u2014|t\s?o)\s*'
     rf'(?:(?P<ongoing>{_ONGOING})|(?:(?P<m2>{_MONTH})\.?\s+|(?P<n2>{_NUM_MONTH})/)?(?P<y2>{_YEAR}))'
     rf'(?!\w)',
     re.IGNORECASE,

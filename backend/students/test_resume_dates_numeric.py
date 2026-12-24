@@ -46,3 +46,17 @@ class NumericMonthTests(SimpleTestCase):
         for text in ('Marks 8/10 in 2023', 'Date 05/2015', 'On call 24/7 since 2023'):
             with self.subTest(text=text):
                 self.assertEqual(find_date_ranges(text), [])
+
+
+class SpacedToTests(SimpleTestCase):
+    def test_a_stray_space_inside_the_word_to(self):
+        # Seen in a real resume: "06/2018 t o" then "03/2022" on the next line
+        for text in ('06/2018 t o\n03/2022', '06/2018 t o 03/2022', 'Jun 2018 t o Aug 2019'):
+            with self.subTest(text=text):
+                ranges = find_date_ranges(text)
+                self.assertEqual(len(ranges), 1)
+
+    def test_the_spaced_word_still_needs_dates_around_it(self):
+        for text in ('2018 t o do', 'went t o 2019', 'Jun 2018 t o'):
+            with self.subTest(text=text):
+                self.assertEqual(find_date_ranges(text), [])
