@@ -259,3 +259,9 @@ def label_marks(text):
         before = [label for position, label in levels if position < mark['start']]
         mark['level'] = before[-1] if before else None
     return marks
+
+
+# A line that is only a date or "Present": 2018, Jun 2018, 06/2018, Present
+DATE_TOKEN_RE = re.compile(
+    rf'^(?:(?:{_MONTH})\.?\s+|{_NUM_MONTH}/)?{_YEAR}$|^{_ONGOING}$', re.IGNORECASE
+)

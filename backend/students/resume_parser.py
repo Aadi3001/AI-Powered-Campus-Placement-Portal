@@ -7,7 +7,7 @@ Unknown fields stay empty (None or ''): nothing is guessed.
 import re
 
 from .resume_fields import (
-    LEVEL_RES, MONTHS, YEAR_RE, find_date_ranges, find_levels, find_years, label_marks,
+    LEVEL_RES, MONTHS, YEAR_RE, find_date_ranges, find_levels, find_years, label_marks, DATE_TOKEN_RE, RANGE_RE, 
 )
 
 DEGREE_LEVELS = ('Diploma', "Bachelor's", "Master's")
@@ -225,3 +225,125 @@ def parse_certifications(lines):
         for line in _join_wrapped_lines(cleaned)
         if _looks_like_a_title(line)
     ]
+
+
+# ---------------------------------------------------------------------------
+# Experience: cutting the section into entries
+# ---------------------------------------------------------------------------
+
+_BULLET_CHAR_RE = re.compile(
+    r'^[\u2022\u25aa\u25a0\u25e6\u2023\u25cf\u25cb*\-\u2013\u2014\ue000-\uf8ff]'
+)
+_DANGLING_RE = re.compile(r'(?:\bt\s?o|[-\u2013\u2014])\s*$', re.IGNORECASE)
+_EDGE_RE = re.compile(r'^[\s|,\-\u2013\u2014]+|[\s|,\-\u2013\u2014]+$')
+_TRAILING_BAR_LETTER_RE = re.compile(r'\s[IJ]$')
+HEADER_MAX_WORDS = 10
+HEADER_LINES_EACH_SIDE = 2
+HEADER_MAX_LOWERCASE_WORDS = 2
+
+
+def _prepare_experience_lines(lines):
+    """[(text, is_bullet)]: bullets cleaned, wrapped lines joined, dangling dates paired."""
+    items = []
+    for raw in lines or []:
+        raw = (raw or '').strip()
+        text = _clean_line(raw)
+        if not any(ch.isalnum() for ch in text):
+            continue
+        is_bullet = bool(_BULLET_CHAR_RE.match(raw))
+        if items and not is_bullet:
+            previous, previous_bullet = items[-1]
+            if previous.endswith(_LINE_ENDS_OPEN) or text[:1].islower():
+                items[-1] = (f'{previous} {text}', previous_bullet)
+                continue
+        items.append((text, is_bullet))
+
+    # "06/2015 to" ... "05/2018": bring a lone end date up to its dangling start
+    index = 0
+    while index < len(items):
+        text, is_bullet = items[index]
+        if not is_bullet and _DANGLING_RE.search(text) and any(ch.isdigit() for ch in text):
+            for ahead in (1, 2):
+                k = index + ahead
+                if k >= len(items) or items[k][1]:
+                    break
+                if DATE_TOKEN_RE.match(items[k][0]):
+                    items[index] = (f'{text} {items[k][0]}', False)
+                    del items[k]
+                    break
+        index += 1
+    return items
+
+
+def _is_header_candidate(item):
+    """A short line that reads like a title, not a sentence: few lowercase words, no full stop."""
+    text, is_bullet = item
+    words = text.split()
+    lowercase_words = sum(1 for w in words if w.islower())
+    return (
+        not is_bullet
+        and len(words) <= HEADER_MAX_WORDS
+        and lowercase_words <= HEADER_MAX_LOWERCASE_WORDS
+        and not text.endswith('.')
+        and not text[:1].islower()
+    )
+
+
+def _without_date(text):
+    rest = RANGE_RE.sub(' ', text, count=1)
+    rest = _EDGE_RE.sub('', ' '.join(rest.split()))
+    rest = _TRAILING_BAR_LETTER_RE.sub('', rest)
+    return rest if any(ch.isalnum() for ch in rest) else ''
+
+
+def split_experience_entries(lines):
+    """
+    Cuts the lines of an experience section into one entry per date range:
+    {header: [role/company/place lines], date: {...}, description: [lines]}.
+    The header is the short lines next to the date line (up to two before and
+    two after). Everything else up to the next entry is the description.
+    """
+    items = _prepare_experience_lines(lines)
+    clusters = []   # (date_index, header_indexes, date_dict)
+    consumed = set()
+
+    index = 0
+    while index < len(items):
+        if not _is_header_candidate(items[index]):
+            index += 1
+            continue
+        end = index
+        while end < len(items) and _is_header_candidate(items[end]):
+            end += 1
+        date_index = next(
+            (i for i in range(index, end) if find_date_ranges(items[i][0])), None
+        )
+        if date_index is not None:
+            first = max(index, date_index - HEADER_LINES_EACH_SIDE)
+            last = min(end, date_index + HEADER_LINES_EACH_SIDE + 1)
+            header_indexes = list(range(first, last))
+            consumed.update(header_indexes)
+            clusters.append(
+                (date_index, header_indexes, find_date_ranges(items[date_index][0])[0])
+            )
+        index = end
+
+    entries = []
+    for date_index, header_indexes, date in clusters:
+        header = []
+        for i in header_indexes:
+            text = _without_date(items[i][0]) if i == date_index else items[i][0]
+            if text:
+                header.append(text)
+        entries.append({'header': header, 'date': date, 'description': []})
+
+    owner = -1
+    cluster_starts = {header_indexes[0]: n for n, (_, header_indexes, _) in enumerate(clusters)}
+    for i, (text, _) in enumerate(items):
+        if i in cluster_starts:
+            owner = cluster_starts[i]
+        if i in consumed:
+            continue
+        if owner >= 0:
+            entries[owner]['description'].append(text)
+    return entries
