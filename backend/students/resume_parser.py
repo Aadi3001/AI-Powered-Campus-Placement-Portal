@@ -240,6 +240,12 @@ _TRAILING_BAR_LETTER_RE = re.compile(r'\s[IJ]$')
 HEADER_MAX_WORDS = 10
 HEADER_LINES_EACH_SIDE = 2
 HEADER_MAX_LOWERCASE_WORDS = 2
+_CAMEL_PREFIX_RE = re.compile(r'^[a-z]+[A-Z]')
+
+
+def _continues_previous_line(text):
+    """Starts in lowercase like a wrapped sentence ("processing 2M+ ..."), but not iOS, eBay, macOS."""
+    return text[:1].islower() and not _CAMEL_PREFIX_RE.match(text)
 
 
 def _prepare_experience_lines(lines):
@@ -253,7 +259,7 @@ def _prepare_experience_lines(lines):
         is_bullet = bool(_BULLET_CHAR_RE.match(raw))
         if items and not is_bullet:
             previous, previous_bullet = items[-1]
-            if previous.endswith(_LINE_ENDS_OPEN) or text[:1].islower():
+            if previous.endswith(_LINE_ENDS_OPEN) or _continues_previous_line(text):
                 items[-1] = (f'{previous} {text}', previous_bullet)
                 continue
         items.append((text, is_bullet))
@@ -279,13 +285,15 @@ def _is_header_candidate(item):
     """A short line that reads like a title, not a sentence: few lowercase words, no full stop."""
     text, is_bullet = item
     words = text.split()
-    lowercase_words = sum(1 for w in words if w.islower())
+    # Single letters and bare punctuation (stray fragments, separators) do not count as words
+    real_words = sum(1 for w in words if sum(ch.isalnum() for ch in w) >= 2)
+    lowercase_words = sum(1 for w in words if len(w) >= 3 and w.islower())
     return (
         not is_bullet
-        and len(words) <= HEADER_MAX_WORDS
+        and real_words <= HEADER_MAX_WORDS
         and lowercase_words <= HEADER_MAX_LOWERCASE_WORDS
         and not text.endswith('.')
-        and not text[:1].islower()
+        and not _continues_previous_line(text)
     )
 
 

@@ -151,3 +151,20 @@ class SplitExperienceEntriesTests(SimpleTestCase):
         for lines in ([], [''], None):
             with self.subTest(lines=lines):
                 self.assertEqual(split_experience_entries(lines), [])
+
+    def test_letter_spaced_noise_does_not_hide_a_header_line(self):
+        # From a real resume: stray spaces split words into fragments ("J e rse y Cit y")
+        lines = ['06/2018 to 03/2022', 'Senior Software Developer', 'FinFlow Solutions -',
+                 'J e rse y Cit y , NJ',
+                 '\u2022 Architected a cloud-native wealth management portal on AWS']
+        entries = split_experience_entries(lines)
+        self.assertEqual(entries[0]['header'],
+                         ['Senior Software Developer', 'FinFlow Solutions - J e rse y Cit y , NJ'])
+        self.assertEqual(len(entries[0]['description']), 1)
+
+    def test_a_role_starting_with_a_lowercase_brand_prefix_is_not_a_wrapped_line(self):
+        # "iOS Developer" starts in lowercase but is a line of its own
+        lines = ['FINTECH GLOBAL J New York, NY', 'iOS Developer', 'Jun 2018 - Dec 2021',
+                 '\u2022 Built a mobile banking app']
+        entries = split_experience_entries(lines)
+        self.assertEqual(entries[0]['header'], ['FINTECH GLOBAL J New York, NY', 'iOS Developer'])
