@@ -65,9 +65,9 @@ _NUM_MONTH = r'(?:1[0-2]|0?[1-9])'
 # [month] year  (dash | to)  (ongoing word | [month] year)
 # where "month" is a name (Jun, June) or a number before a slash (06/2025)
 RANGE_RE = re.compile(
-    rf'(?<!\w)(?:(?P<m1>{_MONTH})\.?\s+|(?P<n1>{_NUM_MONTH})/)?(?P<y1>{_YEAR})'
+    rf'(?<!\w)(?:(?P<m1>{_MONTH})\.?\s+|(?P<n1>{_NUM_MONTH})\s?/\s?)?(?P<y1>{_YEAR})'
     rf'\s*(?:-|\u2013|\u2014|t\s?o)\s*'
-    rf'(?:(?P<ongoing>{_ONGOING})|(?:(?P<m2>{_MONTH})\.?\s+|(?P<n2>{_NUM_MONTH})/)?(?P<y2>{_YEAR}))'
+    rf'(?:(?P<ongoing>{_ONGOING})|(?:(?P<m2>{_MONTH})\.?\s+|(?P<n2>{_NUM_MONTH})\s?/\s?)?(?P<y2>{_YEAR}))'
     rf'(?!\w)',
     re.IGNORECASE,
 )
@@ -263,5 +263,5 @@ def label_marks(text):
 
 # A line that is only a date or "Present": 2018, Jun 2018, 06/2018, Present
 DATE_TOKEN_RE = re.compile(
-    rf'^(?:(?:{_MONTH})\.?\s+|{_NUM_MONTH}/)?{_YEAR}$|^{_ONGOING}$', re.IGNORECASE
+    rf'^(?:(?:{_MONTH})\.?\s+|{_NUM_MONTH}\s?/\s?)?{_YEAR}$|^{_ONGOING}$', re.IGNORECASE
 )

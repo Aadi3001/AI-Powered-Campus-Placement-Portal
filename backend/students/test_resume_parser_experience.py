@@ -168,3 +168,13 @@ class SplitExperienceEntriesTests(SimpleTestCase):
                  '\u2022 Built a mobile banking app']
         entries = split_experience_entries(lines)
         self.assertEqual(entries[0]['header'], ['FINTECH GLOBAL J New York, NY', 'iOS Developer'])
+
+    def test_a_date_with_a_space_before_the_slash(self):
+        # From a real resume: the end date was extracted as "12 /2018"
+        lines = ['06/2016 to', '12 /2018', 'Software Developer', 'Innovatech Solutions -',
+                 'Redmond, WA', '\u2022 Built and maintained RESTful microservices using Java']
+        entries = split_experience_entries(lines)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]['date'], date(2016, 6, 2018, 12, False))
+        self.assertEqual(entries[0]['header'],
+                         ['Software Developer', 'Innovatech Solutions - Redmond, WA'])

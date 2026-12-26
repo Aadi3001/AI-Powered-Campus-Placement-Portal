@@ -60,3 +60,25 @@ class SpacedToTests(SimpleTestCase):
         for text in ('2018 t o do', 'went t o 2019', 'Jun 2018 t o'):
             with self.subTest(text=text):
                 self.assertEqual(find_date_ranges(text), [])
+
+
+class SpacedSlashTests(SimpleTestCase):
+    def one(self, text):
+        ranges = find_date_ranges(text)
+        self.assertEqual(len(ranges), 1)
+        return pieces(ranges[0])
+
+    def test_spaces_around_the_slash_in_a_numeric_month(self):
+        for text, expected in (
+            ('06/2016 to 12 /2018', (2016, 6, 2018, 12, False)),
+            ('06 / 2016 - 12 / 2018', (2016, 6, 2018, 12, False)),
+            ('03 /2022 to Present', (2022, 3, None, None, True)),
+            ('06/2016 to\n12 /2018', (2016, 6, 2018, 12, False)),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.one(text), expected)
+
+    def test_marks_written_with_a_slash_are_still_not_dates(self):
+        for text in ('Marks 8 / 10 in 2023', 'Rated 9 / 10 on 2023 reviews'):
+            with self.subTest(text=text):
+                self.assertEqual(find_date_ranges(text), [])
